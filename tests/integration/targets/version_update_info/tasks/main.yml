@@ -18,16 +18,26 @@
       ansible.builtin.debug:
         var: sc_config[sc_host].features.version_update
 
+    # Check the list's structure, not specific version numbers. The offered updates change
+    # whenever a new build is published (10.0.0.229545 appeared 2026-11-23 and broke the old
+    # pinned latest_version check on every CI host), and lab clusters are offered many more
+    # builds than a customer cluster would be -- test and Early builds, several release lines,
+    # 15-50 records -- so neither the values nor the count are stable.
     - name: Check returned update list - updates available
       ansible.builtin.assert:
         that:
+          - updates.records | length > 0
           - updates.records[0].keys() | sort == ['build_id', 'change_log', 'description', 'major_version', 'minor_version', 'revision', 'timestamp', 'uuid']
           - updates.next.keys() | sort == ['build_id', 'change_log', 'description', 'major_version', 'minor_version', 'revision', 'timestamp', 'uuid']
           - updates.latest.keys() | sort == ['build_id', 'change_log', 'description', 'major_version', 'minor_version', 'revision', 'timestamp', 'uuid']
-          - updates.records[0].uuid == sc_config[sc_host].features.version_update.next_version
-          - updates.records[-1].uuid == sc_config[sc_host].features.version_update.latest_version
-          - updates.next.uuid == sc_config[sc_host].features.version_update.next_version
-          - updates.latest.uuid == sc_config[sc_host].features.version_update.latest_version
+          # every uuid is a 4-part version string matching its own numeric fields
+          - updates.records | map(attribute='uuid') | reject('match', '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') | list == []
+          - updates.latest.uuid == [updates.latest.major_version, updates.latest.minor_version, updates.latest.revision, updates.latest.build_id] | join('.')
+          - updates.next.uuid == [updates.next.major_version, updates.next.minor_version, updates.next.revision, updates.next.build_id] | join('.')
+          # records are sorted oldest -> newest; next is the first, latest the last
+          - updates.records == (updates.records | sort(attribute='major_version,minor_version,revision,build_id'))
+          - updates.next == updates.records[0]
+          - updates.latest == updates.records[-1]
       # next_version is a non-empty version string when the host has real updates offered,
       # "" when not -- a bare string in `when:` used to be truthy-tested implicitly, but
       # ansible-core 2.17.4 rejects it the first time the string is genuinely non-empty
