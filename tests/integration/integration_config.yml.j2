@@ -365,8 +365,11 @@ sc_config:
         # (unlike every 10.5.11.x host above, which times out to []). next/latest computed
         # the same way version_update_info.py sorts: by (majorVersion, minorVersion,
         # revision, buildID) ascending -- records[0] and records[-1].
+        # latest_version re-measured 2026-12-03 (10.0.0.229545 published 2026-11-23); next
+        # unchanged. version_update_info no longer asserts these values -- only that
+        # next_version is non-empty (updates offered) -- because they change with every build.
         next_version: "9.7.9.227018"
-        latest_version: "9.9.0.228665"
+        latest_version: "10.0.0.229545"
         can_be_applied: True
         # 404 on /update/update_status.json (never updated before) -- MEASURED 2026-10-29.
         # version_update itself is excluded from the default scheduled run, so can_be_applied
@@ -413,8 +416,9 @@ sc_config:
       version_update:
         current_version: "9.5.10.221215"
         # MEASURED 2026-10-29, same method as the vhc6 block above.
+        # latest_version re-measured 2026-12-03, same as the vhc6 block above.
         next_version: "9.5.11.222200"
-        latest_version: "9.9.0.228665"
+        latest_version: "10.0.0.229545"
         can_be_applied: True
         old_update_status_present: False
       virtual_disk:
